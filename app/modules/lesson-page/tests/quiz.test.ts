@@ -10,9 +10,8 @@ vi.mock("~/db", () => ({
   },
 }));
 
-const { calculateGrade, computeResult, getBestAttempt } = await import(
-  "../quiz.server"
-);
+const { calculateGrade, computeResult, getBestAttempt, getLessonQuiz } =
+  await import("../quiz.server");
 
 describe("calculateGrade", () => {
   it.each([
@@ -133,5 +132,21 @@ describe("computeResult", () => {
       passed: false,
       totalQuestions: 0,
     });
+  });
+});
+
+describe("getLessonQuiz", () => {
+  it("finds a quiz only through the lesson it belongs to", () => {
+    testDb = createTestDb();
+    const { lesson } = seedLesson(testDb);
+    const quiz = testDb
+      .insert(schema.quizzes)
+      .values({ lessonId: lesson.id, title: "Check", passingScore: 0.7 })
+      .returning()
+      .get();
+
+    expect(getLessonQuiz(lesson.id, quiz.id)?.id).toBe(quiz.id);
+    expect(getLessonQuiz(lesson.id + 1, quiz.id)).toBeUndefined();
+    expect(getLessonQuiz(lesson.id, quiz.id + 1)).toBeUndefined();
   });
 });
